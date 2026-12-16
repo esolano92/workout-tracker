@@ -10,6 +10,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Workouts" />
     <title>Workout Tracker</title>
+    <script>
+      // The chosen look's background before the app's script loads, so a light theme never opens dark.
+      try {
+        var a = (JSON.parse(localStorage.getItem('workout-tracker:theme')) || {}).appearance
+        var light = a === 'light' || (a === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches)
+        if (light) {
+          document.documentElement.style.background = '#f3f4f7'
+          document.documentElement.style.colorScheme = 'light'
+          // White status bar text, which black-translucent draws, would vanish on a light page.
+          document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'
+          document.querySelector('meta[name="theme-color"]').content = '#f3f4f7'
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

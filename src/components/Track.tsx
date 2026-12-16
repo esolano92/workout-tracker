@@ -7,6 +7,7 @@ import { BarChart, LineChart, Ring } from './Charts'
 import { DailyLog } from './DailyLog'
 import { GoalEditor } from './GoalEditor'
 import { Icon } from './Icon'
+import { PageHeader } from './PageHeader'
 import { Runs } from './Runs'
 
 const ranges = [
@@ -22,18 +23,20 @@ const fmtK = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 
 export function Track({ view, onViewChange }: { view: TrackView; onViewChange: (v: TrackView) => void }) {
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">{view === 'body' ? 'Body' : 'Running'}</p>
-        <h1>Track</h1>
-      </header>
-      <div className="segmented">
-        <button className={view === 'body' ? 'active' : ''} onClick={() => onViewChange('body')}>
-          <Icon name="scale" size={16} /> Body
-        </button>
-        <button className={view === 'runs' ? 'active' : ''} onClick={() => onViewChange('runs')}>
-          <Icon name="run" size={16} /> Runs
-        </button>
-      </div>
+      <PageHeader
+        eyebrow={view === 'body' ? 'Body' : 'Running'}
+        title="Track"
+        actions={
+          <div className="segmented">
+            <button className={view === 'body' ? 'active' : ''} onClick={() => onViewChange('body')}>
+              <Icon name="scale" size={16} /> Body
+            </button>
+            <button className={view === 'runs' ? 'active' : ''} onClick={() => onViewChange('runs')}>
+              <Icon name="run" size={16} /> Runs
+            </button>
+          </div>
+        }
+      />
       {view === 'body' ? <Body /> : <Runs />}
     </>
   )

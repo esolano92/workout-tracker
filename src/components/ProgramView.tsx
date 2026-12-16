@@ -4,6 +4,7 @@ import { getProgram, programs } from '../programs'
 import { actions, getProgress, isDayDone, useAppState } from '../store'
 import { DayActions } from './DayActions'
 import { DayContent } from './DayContent'
+import { PageHeader } from './PageHeader'
 
 export function ProgramView({ onOpenSession }: { onOpenSession: () => void }) {
   const state = useAppState()
@@ -13,25 +14,26 @@ export function ProgramView({ onOpenSession }: { onOpenSession: () => void }) {
 
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">Program</p>
-        <h1>{program.name}</h1>
-      </header>
-
-      <div className="program-picker">
-        {programs.map((p) => (
-          <button
-            key={p.id}
-            className={p.id === program.id ? 'active' : ''}
-            onClick={() => {
-              actions.setActiveProgram(p.id)
-              setOpen(null)
-            }}
-          >
-            {p.name}
-          </button>
-        ))}
-      </div>
+      <PageHeader
+        eyebrow="Program"
+        title={program.name}
+        actions={
+          <div className="program-picker">
+            {programs.map((p) => (
+              <button
+                key={p.id}
+                className={p.id === program.id ? 'active' : ''}
+                onClick={() => {
+                  actions.setActiveProgram(p.id)
+                  setOpen(null)
+                }}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <section className="card">
         {program.author && <p className="eyebrow">by {program.author}</p>}

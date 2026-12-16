@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { alertStatus, disableAlerts, enableAlerts, testRestAlert, type AlertStatus } from '../restAlerts'
+import { Button } from './Button'
 
 const messages: Record<AlertStatus, string> = {
   'needs-install':
@@ -13,7 +14,6 @@ const messages: Record<AlertStatus, string> = {
 
 export function RestAlertsCard() {
   const [status, setStatus] = useState<AlertStatus | null>(null)
-  const [busy, setBusy] = useState(false)
   const [tested, setTested] = useState(false)
 
   useEffect(() => {
@@ -23,13 +23,10 @@ export function RestAlertsCard() {
   if (!status) return null
 
   const run = async (fn: () => Promise<AlertStatus>) => {
-    setBusy(true)
     try {
       setStatus(await fn())
     } catch {
       setStatus(await alertStatus())
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -41,24 +38,21 @@ export function RestAlertsCard() {
       </div>
       <p className="muted">{messages[status]}</p>
       {status === 'off' && (
-        <button className="btn" disabled={busy} onClick={() => run(enableAlerts)}>
-          Turn on alerts
-        </button>
+        <Button onClick={() => run(enableAlerts)}>Turn on alerts</Button>
       )}
       {status === 'on' && (
         <div className="row">
-          <button
+          <Button
             className="btn secondary"
-            onClick={() => {
-              testRestAlert()
+            onClick={async () => {
+              await testRestAlert()
               setTested(true)
             }}
           >
             Send a test
-          </button>
-          <button
+          </Button>
+          <Button
             className="btn ghost"
-            disabled={busy}
             onClick={() =>
               run(async () => {
                 await disableAlerts()
@@ -67,7 +61,7 @@ export function RestAlertsCard() {
             }
           >
             Turn off
-          </button>
+          </Button>
         </div>
       )}
       {tested && <p className="muted small">Lock your phone now. The test alert arrives in about 5 seconds.</p>}

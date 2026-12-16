@@ -8,6 +8,7 @@ import { Settings } from './components/Settings'
 import { Today } from './components/Today'
 import { Track } from './components/Track'
 import { useAppState } from './store'
+import { useTheme } from './theme'
 import type { Tab, TrackView } from './types'
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
@@ -20,6 +21,7 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
 
 export default function App() {
   const state = useAppState()
+  useTheme()
   const [tab, setTab] = useState<Tab>('today')
   const [trackView, setTrackView] = useState<TrackView>('body')
   const [sessionOpen, setSessionOpen] = useState(false)

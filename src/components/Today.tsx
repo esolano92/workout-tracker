@@ -12,6 +12,7 @@ import { DailyLog } from './DailyLog'
 import { DayActions } from './DayActions'
 import { DayContent } from './DayContent'
 import { Icon } from './Icon'
+import { PageHeader } from './PageHeader'
 
 function greeting(now: Date) {
   const h = now.getHours()
@@ -67,12 +68,10 @@ export function Today({ onOpenSession, onGoTo }: {
 
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">
-          {now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-        </p>
-        <h1>{greeting(now)}</h1>
-      </header>
+      <PageHeader
+        eyebrow={now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+        title={greeting(now)}
+      />
 
       {active && activeDay && (
         <button className="resume-banner" onClick={onOpenSession}>

@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { actions, useAppState } from '../store'
+import { AppearanceCard } from './AppearanceCard'
 import { BaselineCard } from './BaselineCard'
+import { PageHeader } from './PageHeader'
 import { RestAlertsCard } from './RestAlertsCard'
 
 export function Settings() {
@@ -28,10 +30,9 @@ export function Settings() {
 
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">Settings</p>
-        <h1>Settings</h1>
-      </header>
+      <PageHeader eyebrow="Settings" title="Settings" />
+
+      <AppearanceCard />
 
       <section className="card">
         <h3>Weight unit</h3>

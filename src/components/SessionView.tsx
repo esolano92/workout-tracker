@@ -7,6 +7,7 @@ import type { Day, Exercise, LogField, Session, SetEntry, Unit } from '../types'
 import { formatSeconds, sessionTiming } from '../workoutStats'
 import { BlockList, CircuitBanner } from './DayContent'
 import { IntervalTimer } from './IntervalTimer'
+import { PageHeader } from './PageHeader'
 
 const resultLabels: Record<LogField, { label: string; placeholder: string; numeric: boolean }> = {
   cal: { label: 'Total calories', placeholder: 'e.g. 180', numeric: true },
@@ -35,14 +36,12 @@ export function SessionView({ session, onClose }: { session: Session; onClose: (
 
   return (
     <main className="page session">
-      <header className="session-head">
-        <button className="btn ghost small" onClick={onClose}>‹ Back</button>
-        <span className="muted">{formatDuration(elapsed)}</span>
-      </header>
-      <p className="eyebrow">
-        {program.name} · {weekLabel(program.weeks[session.week], session.week)} · {dayLabel(day, session.day)}
-      </p>
-      <h1>{day.title}</h1>
+      <PageHeader
+        leading={<button className="btn ghost small" onClick={onClose}>‹ Back</button>}
+        trailing={<span className="muted session-clock">{formatDuration(elapsed)}</span>}
+        eyebrow={`${program.name} · ${weekLabel(program.weeks[session.week], session.week)} · ${dayLabel(day, session.day)}`}
+        title={day.title}
+      />
       <SessionPace session={session} />
       {day.video && (
         <p><a href={day.video} target="_blank" rel="noreferrer">▶ Watch the demo video</a></p>

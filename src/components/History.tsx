@@ -19,6 +19,7 @@ import {
 } from '../workoutStats'
 import { LineChart } from './Charts'
 import { Icon } from './Icon'
+import { PageHeader } from './PageHeader'
 
 const resultNames: Record<LogField, string> = { cal: 'Calories', rpm: 'Avg RPM', time: 'Time' }
 const ROWS = 6
@@ -39,19 +40,20 @@ export function History() {
 
   return (
     <>
-      <header className="page-head">
-        <p className="eyebrow">{plural(sessions.length, 'workout')} logged</p>
-        <h1>History</h1>
-      </header>
-
-      <div className="segmented">
-        <button className={view === 'exercises' ? 'active' : ''} onClick={() => setView('exercises')}>
-          By exercise
-        </button>
-        <button className={view === 'workouts' ? 'active' : ''} onClick={() => setView('workouts')}>
-          By workout
-        </button>
-      </div>
+      <PageHeader
+        eyebrow={`${plural(sessions.length, 'workout')} logged`}
+        title="History"
+        actions={
+          <div className="segmented">
+            <button className={view === 'exercises' ? 'active' : ''} onClick={() => setView('exercises')}>
+              By exercise
+            </button>
+            <button className={view === 'workouts' ? 'active' : ''} onClick={() => setView('workouts')}>
+              By workout
+            </button>
+          </div>
+        }
+      />
 
       {view === 'exercises' && (
         <>
