@@ -13,7 +13,7 @@ import type { Tab, TrackView } from './types'
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Today', icon: 'home' },
-  { id: 'program', label: 'Program', icon: 'calendar' },
+  { id: 'program', label: 'Plans', icon: 'calendar' },
   { id: 'track', label: 'Track', icon: 'chart' },
   { id: 'history', label: 'History', icon: 'history' },
   { id: 'settings', label: 'Settings', icon: 'settings' },

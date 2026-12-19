@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { addDays, toKey, todayKey } from '../dates'
-import { blockDuration, dayLabel, plural, weekLabel } from '../format'
+import { dayLabel, weekLabel } from '../format'
+import { sessionDay, sessionProgramName, workoutSummary } from '../library'
 import { getProgram } from '../programs'
 import { getProgress, isDayDone, useAppState } from '../store'
 import { latest, trendChange } from '../trends'
 import { fmtMiles, formatPace, paceOf, weekStart as runWeekStart, runsBetween, sortRuns, totals } from '../runs'
-import type { Day, Program, Tab, TrackView } from '../types'
+import type { Day, Tab, TrackView } from '../types'
 import { BaselineCard } from './BaselineCard'
 import { Ring } from './Charts'
 import { DailyLog } from './DailyLog'
@@ -19,15 +20,7 @@ function greeting(now: Date) {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-const isBike = (p: Program) => p.id.startsWith('bike')
-
-function dayMeta(day: Day): string {
-  if (day.kind === 'rest') return 'Recovery'
-  if (day.kind === 'strength') return plural(day.exercises.length, 'exercise')
-  if (day.kind === 'circuit') return `${day.exercises[0]?.sets ?? 0} rounds · ${plural(day.exercises.length, 'exercise')}`
-  const secs = (day.blocks ?? []).reduce((sum, b) => sum + blockDuration(b), 0)
-  return secs ? `${Math.round(secs / 60)} min on the clock` : plural(day.blocks?.length ?? 0, 'part')
-}
+const isCardio = (day: Day) => day.kind === 'cardio' || day.kind === 'test'
 
 export function Today({ onOpenSession, onGoTo }: {
   onOpenSession: () => void
@@ -41,8 +34,7 @@ export function Today({ onOpenSession, onGoTo }: {
   const dayDef = weekDef.days[day]
 
   const active = state.sessions.find((s) => s.id === state.activeSessionId && !s.finishedAt)
-  const activeProgram = active && getProgram(active.programId)
-  const activeDay = active && activeProgram?.weeks[active.week].days[active.day]
+  const activeDay = active && sessionDay(active)
 
   const workoutDays = program.weeks.flatMap((w, wi) =>
     w.days.map((d, di) => ({ d, wi, di })).filter(({ d }) => d.kind !== 'rest'),
@@ -60,7 +52,7 @@ export function Today({ onOpenSession, onGoTo }: {
     (s) =>
       s.finishedAt &&
       !s.skipped &&
-      getProgram(s.programId).weeks[s.week]?.days[s.day]?.kind !== 'rest' &&
+      sessionDay(s)?.kind !== 'rest' &&
       toKey(new Date(s.finishedAt)) >= weekStart,
   ).length
   const runWeek = totals(runsBetween(state.runs, runWeekStart(today), today))
@@ -78,27 +70,27 @@ export function Today({ onOpenSession, onGoTo }: {
           <span className="pulse" />
           <span className="resume-text">
             <strong>Workout in progress</strong>
-            <span>{activeDay.title} · {activeProgram!.name}</span>
+            <span>{activeDay.title} · {sessionProgramName(active)}</span>
           </span>
           <Icon name="chevron" size={20} />
         </button>
       )}
 
-      <section className={`hero ${isBike(program) ? 'bike' : 'kb'} ${dayDef.kind === 'rest' ? 'rest' : ''}`}>
+      <section className={`hero ${isCardio(dayDef) ? 'bike' : 'kb'} ${dayDef.kind === 'rest' ? 'rest' : ''}`}>
         <div className="hero-top">
-          <span className="hero-icon"><Icon name={isBike(program) ? 'bike' : 'dumbbell'} size={20} /></span>
+          <span className="hero-icon"><Icon name={isCardio(dayDef) ? 'bike' : 'dumbbell'} size={20} /></span>
           <span className="hero-program">{program.name}</span>
           {dayDef.optional && <span className="badge light">Optional</span>}
         </div>
         <p className="hero-eyebrow">Up next · {weekLabel(weekDef, week)} · {dayLabel(dayDef, day)}</p>
         <h2 className="hero-title">{dayDef.title}</h2>
-        <p className="hero-meta">{dayMeta(dayDef)}</p>
-        {allDone && <p className="hero-meta">You finished every workout in this program. 🎉</p>}
+        <p className="hero-meta">{workoutSummary(dayDef)}</p>
+        {allDone && workoutDays.length > 0 && <p className="hero-meta">You finished every workout in this program. 🎉</p>}
         <div className="hero-actions">
           <DayActions programId={program.id} week={week} dayIdx={day} day={dayDef} onOpenSession={onOpenSession} />
         </div>
         <div className="hero-progress">
-          <div className="hero-bar"><div style={{ width: `${(doneCount / workoutDays.length) * 100}%` }} /></div>
+          <div className="hero-bar"><div style={{ width: `${workoutDays.length ? (doneCount / workoutDays.length) * 100 : 0}%` }} /></div>
           <span>{doneCount}/{workoutDays.length}</span>
         </div>
       </section>

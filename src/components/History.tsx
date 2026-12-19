@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { shortDate, toKey } from '../dates'
-import { dayLabel, formatDate, formatDuration, plural, weekLabel } from '../format'
-import { getProgram } from '../programs'
+import { formatDate, formatDuration, plural } from '../format'
+import { sessionDay, sessionSource } from '../library'
 import { actions, finishedSessions, useAppState } from '../store'
 import type { Point } from '../trends'
 import type { LogField, Measure, Session, SetEntry, Unit } from '../types'
@@ -31,7 +31,7 @@ export function History() {
   const [view, setView] = useState<View>('exercises')
   const [query, setQuery] = useState('')
   const sessions = finishedSessions(state).filter((s) => {
-    const day = getProgram(s.programId).weeks[s.week]?.days[s.day]
+    const day = sessionDay(s)
     return day && day.kind !== 'rest' && !s.skipped
   })
   const exercises = exerciseHistories(state)
@@ -261,8 +261,7 @@ function PaceCard({ sessions }: { sessions: Session[] }) {
 
 function WorkoutCard({ session, unit }: { session: Session; unit: Unit }) {
   const [open, setOpen] = useState(false)
-  const program = getProgram(session.programId)
-  const day = program.weeks[session.week].days[session.day]
+  const day = sessionDay(session)!
   const logged = day.exercises
     .map((e, i) => ({ e, sets: doneSets(session.sets[i]) }))
     .filter((x) => x.sets.length)
@@ -279,7 +278,7 @@ function WorkoutCard({ session, unit }: { session: Session; unit: Unit }) {
           <p className="eyebrow">{formatDate(session.finishedAt!)}</p>
           <h3>{day.title}</h3>
           <p className="muted small">
-            {program.name} · {weekLabel(program.weeks[session.week], session.week)} · {dayLabel(day, session.day)}
+            {sessionSource(session)}
           </p>
           <div className="history-chips">
             <span className="tag">{formatDuration(session.finishedAt! - session.startedAt)}</span>

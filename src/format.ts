@@ -37,6 +37,15 @@ export function formatDuration(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h ${min % 60}m`
 }
 
+/** "1:30" or "90" (seconds) to seconds. */
+export function parseClock(text: string): number | undefined {
+  const t = text.trim()
+  if (/^\d+$/.test(t)) return Number(t) || undefined
+  const m = t.match(/^(\d+):([0-5]\d)$/)
+  if (!m) return undefined
+  return Number(m[1]) * 60 + Number(m[2]) || undefined
+}
+
 export function formatClock(seconds: number): string {
   const m = Math.floor(seconds / 60)
   const s = seconds % 60

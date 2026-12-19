@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { getProgram, programs } from './programs'
+import { LIBRARY_ID, planProgram, sessionDay } from './library'
+import { getProgram, programs, setCustomPrograms } from './programs'
 import { resetSetTiming } from './timer'
-import type { AppState, Baseline, DailyEntry, LogField, Run, Session, SetEntry, Unit } from './types'
+import type { AppState, Baseline, CustomPlan, DailyEntry, Day, LogField, Run, Session, SetEntry, Unit } from './types'
 
 const STORAGE_KEY = 'workout-tracker:v1'
 
@@ -15,6 +16,8 @@ function defaultState(): AppState {
     daily: {},
     goals: { steps: 10000 },
     runs: [],
+    customWorkouts: [],
+    plans: [],
     settings: { unit: 'lb' },
   }
 }
@@ -40,8 +43,17 @@ function load(): AppState {
 let state = load()
 const listeners = new Set<() => void>()
 
+/** Your plans, rebuilt as programs whenever they or the workouts in them change. */
+function syncPlans(prev: AppState | undefined, next: AppState) {
+  if (prev && prev.plans === next.plans && prev.customWorkouts === next.customWorkouts) return
+  setCustomPrograms(next.plans.map((p) => planProgram(p, next.customWorkouts)))
+}
+syncPlans(undefined, state)
+
 function setState(next: AppState) {
+  const prev = state
   state = next
+  syncPlans(prev, next)
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   listeners.forEach((l) => l())
 }
@@ -65,8 +77,29 @@ function patchSession(id: string, fn: (s: Session) => Session) {
   update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === id ? fn(x) : x)) }))
 }
 
+/** Where you are in a program, kept inside it if a plan has since been shortened. */
 export function getProgress(s: AppState, programId: string) {
-  return s.progress[programId] ?? { week: 0, day: 0 }
+  const at = s.progress[programId] ?? { week: 0, day: 0 }
+  const weeks = getProgram(programId).weeks
+  const week = Math.min(at.week, weeks.length - 1)
+  const day = week === at.week ? Math.min(at.day, weeks[week].days.length - 1) : weeks[week].days.length - 1
+  return { week, day }
+}
+
+const emptySets = (day: Day) =>
+  Object.fromEntries(day.exercises.map((e, i) => [i, Array.from({ length: e.sets }, emptySet)]))
+
+const activeSession = () => state.sessions.find((x) => x.id === state.activeSessionId && !x.finishedAt)
+
+function begin(session: Session) {
+  resetSetTiming()
+  update((s) => ({
+    ...s,
+    // Starting a new workout replaces any unfinished one.
+    sessions: [...s.sessions.filter((x) => x.finishedAt || x.id !== s.activeSessionId), session],
+    activeSessionId: session.id,
+  }))
+  return session.id
 }
 
 export function nextPosition(programId: string, week: number, day: number) {
@@ -78,29 +111,80 @@ export function nextPosition(programId: string, week: number, day: number) {
 
 export const actions = {
   startSession(programId: string, week: number, day: number): string {
-    const active = state.sessions.find((x) => x.id === state.activeSessionId && !x.finishedAt)
+    const active = activeSession()
     if (active && active.programId === programId && active.week === week && active.day === day) {
       return active.id
     }
-    resetSetTiming()
-    const dayDef = getProgram(programId).weeks[week].days[day]
-    const session: Session = {
+    const program = getProgram(programId)
+    const workout = program.weeks[week].days[day]
+    return begin({
       id: crypto.randomUUID(),
       programId,
       week,
       day,
       startedAt: Date.now(),
-      sets: Object.fromEntries(
-        dayDef.exercises.map((e, i) => [i, Array.from({ length: e.sets }, emptySet)]),
-      ),
-    }
+      sets: emptySets(workout),
+      workout,
+      programName: program.name,
+    })
+  },
+
+  /** A library workout on its own, outside any plan. */
+  startWorkout(workout: Day): string {
+    const active = activeSession()
+    if (active && active.programId === LIBRARY_ID && active.workout?.id === workout.id) return active.id
+    return begin({
+      id: crypto.randomUUID(),
+      programId: LIBRARY_ID,
+      week: 0,
+      day: 0,
+      startedAt: Date.now(),
+      sets: emptySets(workout),
+      workout,
+    })
+  },
+
+  saveWorkout(workout: Day) {
     update((s) => ({
       ...s,
-      // Starting a new workout replaces any unfinished one.
-      sessions: [...s.sessions.filter((x) => x.finishedAt || x.id !== s.activeSessionId), session],
-      activeSessionId: session.id,
+      customWorkouts: s.customWorkouts.some((w) => w.id === workout.id)
+        ? s.customWorkouts.map((w) => (w.id === workout.id ? workout : w))
+        : [workout, ...s.customWorkouts],
     }))
-    return session.id
+  },
+
+  /** Also takes it out of any plan it was in. Workouts already logged keep their own copy. */
+  deleteWorkout(id: string) {
+    const drop = (slots: string[]) => slots.filter((x) => x !== id)
+    update((s) => ({
+      ...s,
+      customWorkouts: s.customWorkouts.filter((w) => w.id !== id),
+      plans: s.plans.map((p) => ({
+        ...p,
+        template: drop(p.template),
+        overrides: Object.fromEntries(Object.entries(p.overrides).map(([w, slots]) => [w, drop(slots)])),
+      })),
+    }))
+  },
+
+  savePlan(plan: CustomPlan) {
+    update((s) => ({
+      ...s,
+      plans: s.plans.some((p) => p.id === plan.id) ? s.plans.map((p) => (p.id === plan.id ? plan : p)) : [...s.plans, plan],
+    }))
+  },
+
+  deletePlan(id: string) {
+    update((s) => {
+      const progress = { ...s.progress }
+      delete progress[id]
+      return {
+        ...s,
+        plans: s.plans.filter((p) => p.id !== id),
+        progress,
+        activeProgramId: s.activeProgramId === id ? programs[0].id : s.activeProgramId,
+      }
+    })
   },
 
   updateSet(sessionId: string, exIdx: number, setIdx: number, patch: Partial<SetEntry>) {
@@ -139,9 +223,9 @@ export const actions = {
     update((s) => {
       const session = s.sessions.find((x) => x.id === sessionId)
       if (!session) return s
-      const day = getProgram(session.programId).weeks[session.week].days[session.day]
+      const day = sessionDay(session)
       let baseline = s.baseline
-      if (day.kind === 'test') {
+      if (day?.kind === 'test') {
         const cal = Number(session.results?.cal)
         const rpm = Number(session.results?.rpm)
         baseline = {
@@ -155,10 +239,10 @@ export const actions = {
         baseline,
         sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, finishedAt: Date.now() } : x)),
         activeSessionId: undefined,
-        progress: {
-          ...s.progress,
-          [session.programId]: nextPosition(session.programId, session.week, session.day),
-        },
+        progress:
+          session.programId === LIBRARY_ID
+            ? s.progress
+            : { ...s.progress, [session.programId]: nextPosition(session.programId, session.week, session.day) },
       }
     })
   },
@@ -249,7 +333,7 @@ export function isDayDone(s: AppState, programId: string, week: number, day: num
 export function lastPerformance(s: AppState, exerciseName: string, excludeId?: string): SetEntry[] | undefined {
   for (const session of finishedSessions(s)) {
     if (session.id === excludeId) continue
-    const day = getProgram(session.programId).weeks[session.week]?.days[session.day]
+    const day = sessionDay(session)
     if (!day) continue
     const idx = day.exercises.findIndex((e) => e.name === exerciseName)
     if (idx === -1) continue

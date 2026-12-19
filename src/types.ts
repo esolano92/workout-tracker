@@ -104,6 +104,25 @@ export interface Session {
   results?: Partial<Record<LogField, string>>
   skipped?: boolean
   note?: string
+  /** The workout as it was when started, so editing or deleting a plan never changes history. */
+  workout?: Day
+  programName?: string
+}
+
+/** A library workout's id, or a rest day. */
+export type PlanSlot = string
+
+export const REST_SLOT = 'rest'
+
+export interface CustomPlan {
+  id: string
+  name: string
+  summary?: string
+  weeks: number
+  /** What every week holds unless changed. */
+  template: PlanSlot[]
+  /** Weeks changed from the template, by week index. */
+  overrides: Record<number, PlanSlot[]>
 }
 
 export interface Baseline {
@@ -118,6 +137,7 @@ export interface Baseline {
 export type Unit = 'lb' | 'kg'
 
 export type Tab = 'today' | 'program' | 'track' | 'history' | 'settings'
+export type PlansView = 'plan' | 'library'
 export type TrackView = 'body' | 'runs'
 
 export interface DailyEntry {
@@ -145,5 +165,8 @@ export interface AppState {
   daily: Record<string, DailyEntry>
   goals: { steps?: number; weight?: number; weeklyMiles?: number }
   runs: Run[]
+  /** Workouts you made, shown in the library beside the programs' own. */
+  customWorkouts: Day[]
+  plans: CustomPlan[]
   settings: { unit: Unit }
 }

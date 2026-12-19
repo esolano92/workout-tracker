@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { dayLabel, formatDuration, formatRest, formatSet, formatTarget, valueUnit, weekLabel } from '../format'
-import { getProgram } from '../programs'
+import { formatDuration, formatRest, formatSet, formatTarget, valueUnit } from '../format'
+import { sessionDay, sessionSource } from '../library'
 import { actions, lastPerformance, useAppState } from '../store'
 import { restTimer, setTiming } from '../timer'
 import type { Day, Exercise, LogField, Session, SetEntry, Unit } from '../types'
@@ -17,8 +17,7 @@ const resultLabels: Record<LogField, { label: string; placeholder: string; numer
 
 export function SessionView({ session, onClose }: { session: Session; onClose: () => void }) {
   const state = useAppState()
-  const program = getProgram(session.programId)
-  const day = program.weeks[session.week].days[session.day]
+  const day = sessionDay(session)!
   const [timerBlock, setTimerBlock] = useState<number | null>(null)
   const elapsed = useElapsed(session.startedAt)
 
@@ -39,7 +38,7 @@ export function SessionView({ session, onClose }: { session: Session; onClose: (
       <PageHeader
         leading={<button className="btn ghost small" onClick={onClose}>‹ Back</button>}
         trailing={<span className="muted session-clock">{formatDuration(elapsed)}</span>}
-        eyebrow={`${program.name} · ${weekLabel(program.weeks[session.week], session.week)} · ${dayLabel(day, session.day)}`}
+        eyebrow={sessionSource(session)}
         title={day.title}
       />
       <SessionPace session={session} />
@@ -58,7 +57,7 @@ export function SessionView({ session, onClose }: { session: Session; onClose: (
         <>
           {day.goal && <p className="muted">{day.goal}</p>}
           <BlockList day={day} baseline={state.baseline} onStartTimer={setTimerBlock} />
-          <section className="card">
+          {(day.log?.length ?? 0) > 0 && <section className="card">
             <h3>Results</h3>
             <div className="field-row">
               {(day.log ?? []).map((field) => (
@@ -76,7 +75,7 @@ export function SessionView({ session, onClose }: { session: Session; onClose: (
             {day.kind === 'test' && (
               <p className="muted small">Finishing this test updates your baseline, so every target in the program uses your new numbers.</p>
             )}
-          </section>
+          </section>}
         </>
       )}
 

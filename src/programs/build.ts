@@ -19,7 +19,7 @@ export function parseRestSeconds(rest?: string): number | undefined {
   return Number(match[2] ?? match[1])
 }
 
-function inferMeasure(target: string): Measure {
+export function inferMeasure(target: string): Measure {
   if (/\b(sec|min)\b/i.test(target)) return 'time'
   if (/\b(yd|yds|m|mi|km)\b/i.test(target)) return 'distance'
   return 'reps'
